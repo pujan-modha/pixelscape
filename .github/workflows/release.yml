@@ -1,0 +1,26 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build app
+        run: ./Scripts/build-app.sh
+      - name: Create disk image
+        run: |
+          mkdir -p build/dmg
+          cp -R build/Pixelscape.app build/dmg/
+          ln -s /Applications build/dmg/Applications
+          hdiutil create -volname Pixelscape -srcfolder build/dmg -format UDZO Pixelscape.dmg
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" Pixelscape.dmg --title "Pixelscape $GITHUB_REF_NAME" --generate-notes
