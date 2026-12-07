@@ -51,6 +51,7 @@ final class WallpaperController {
             publishDesktopPicture()
         case .playback:
             applyPlaybackSettings()
+            windows.forEach { $0.setFramesPerSecond(settings.framesPerSecond) }
             updateRunningWindows()
         }
     }
@@ -83,6 +84,7 @@ final class WallpaperController {
             let window = WallpaperWindow(
                 screen: screen,
                 isOnFullscreenSpace: isOnFullscreenSpace,
+                framesPerSecond: settings.framesPerSecond,
                 renderer: renderer,
                 engine: engine
             )
@@ -90,7 +92,7 @@ final class WallpaperController {
             window.onVisibilityChange = { [weak self] in self?.updateRunningWindows() }
             windows.append(window)
             Logger.wallpaper.info(
-                "Added \(isOnFullscreenSpace ? "fullscreen" : "desktop") window on \(screen.localizedName) at \(window.refreshRate) Hz"
+                "Added \(isOnFullscreenSpace ? "fullscreen" : "desktop") window on \(screen.localizedName)"
             )
         }
         updateRunningWindows()
