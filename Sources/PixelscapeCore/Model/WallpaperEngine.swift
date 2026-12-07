@@ -8,7 +8,7 @@ public final class WallpaperEngine {
     public private(set) var sceneKind: SceneKind
     public var speeds: [SceneKind: Double] = [:]
     public var followsTimeOfDay = false {
-        didSet { timeSinceScheduleCheck = Self.scheduleCheckInterval }
+        didSet { nextScheduleCheck = .distantPast }
     }
     public var movesRightToLeft = false
     var scroll = 0.0
@@ -16,7 +16,7 @@ public final class WallpaperEngine {
     private let library: SceneLibrary
     private var scenes: [SceneKind: Scene] = [:]
     private let calendar = Calendar.current
-    private var timeSinceScheduleCheck = scheduleCheckInterval
+    private var nextScheduleCheck = Date.distantPast
 
     init(textureSizes: [String: TextureSize], sceneKind: SceneKind) {
         library = SceneLibrary(textureSizes: textureSizes)
@@ -48,10 +48,10 @@ public final class WallpaperEngine {
         let step = min(max(elapsed, 0), Self.maximumStep)
         scroll -= direction * speed(for: sceneKind) * Self.baseSpeed * step
         var sceneChanged = false
-        timeSinceScheduleCheck += step
-        if followsTimeOfDay, timeSinceScheduleCheck >= Self.scheduleCheckInterval {
-            timeSinceScheduleCheck = 0
-            let scheduled = SceneKind.forHour(calendar.component(.hour, from: .now))
+        let now = Date.now
+        if followsTimeOfDay, now >= nextScheduleCheck {
+            nextScheduleCheck = now.addingTimeInterval(Self.scheduleCheckInterval)
+            let scheduled = SceneKind.forHour(calendar.component(.hour, from: now))
             if scheduled != sceneKind {
                 sceneKind = scheduled
                 sceneChanged = true

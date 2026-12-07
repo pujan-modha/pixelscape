@@ -74,7 +74,7 @@ struct SettingsView: View {
 
     private var frameRates: [Int] {
         let maximum = NSScreen.screens.map(\.maximumFramesPerSecond).max() ?? 60
-        return WallpaperSettings.frameRates.filter { $0 <= maximum }
+        return WallpaperSettings.frameRates.filter { $0 <= maximum || $0 == settings.framesPerSecond }
     }
 
     private func speed(for kind: SceneKind) -> Binding<Double> {
