@@ -35,6 +35,14 @@ struct SettingsView: View {
                     Text("Move right to left")
                     Text("Scenes move left to right by default, as in the original wallpaper.")
                 }
+                Picker(selection: $settings.framesPerSecond) {
+                    ForEach(frameRates, id: \.self) { rate in
+                        Text("\(rate) fps").tag(rate)
+                    }
+                } label: {
+                    Text("Frame rate")
+                    Text("Lower frame rates use less energy.")
+                }
                 ForEach(SceneKind.allCases) { kind in
                     LabeledContent("\(kind.displayName) speed") {
                         HStack {
@@ -62,6 +70,11 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 560)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var frameRates: [Int] {
+        let maximum = NSScreen.screens.map(\.maximumFramesPerSecond).max() ?? 60
+        return WallpaperSettings.frameRates.filter { $0 <= maximum }
     }
 
     private func speed(for kind: SceneKind) -> Binding<Double> {

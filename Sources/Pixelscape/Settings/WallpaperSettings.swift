@@ -11,12 +11,14 @@ final class WallpaperSettings {
     }
 
     static let speedRange = 0.0...3.0
+    static let frameRates = [15, 24, 30, 60, 120]
 
     private enum Key {
         static let scene = "Scene"
         static let followsTimeOfDay = "FollowsTimeOfDay"
         static let movesRightToLeft = "MovesRightToLeft"
         static let showsMenuBarIcon = "ShowsMenuBarIcon"
+        static let framesPerSecond = "FramesPerSecond"
 
         static func speed(for kind: SceneKind) -> String {
             "Speed.\(kind.rawValue)"
@@ -48,6 +50,13 @@ final class WallpaperSettings {
         }
     }
 
+    var framesPerSecond: Int {
+        didSet {
+            defaults.set(framesPerSecond, forKey: Key.framesPerSecond)
+            onChange?(.playback)
+        }
+    }
+
     var showsMenuBarIcon: Bool {
         didSet { defaults.set(showsMenuBarIcon, forKey: Key.showsMenuBarIcon) }
     }
@@ -71,6 +80,7 @@ final class WallpaperSettings {
         followsTimeOfDay = defaults.bool(forKey: Key.followsTimeOfDay)
         movesRightToLeft = defaults.bool(forKey: Key.movesRightToLeft)
         showsMenuBarIcon = defaults.object(forKey: Key.showsMenuBarIcon) as? Bool ?? true
+        framesPerSecond = defaults.object(forKey: Key.framesPerSecond) as? Int ?? 30
         speeds = Dictionary(uniqueKeysWithValues: SceneKind.allCases.map { kind in
             (kind, defaults.object(forKey: Key.speed(for: kind)) as? Double ?? 1)
         })

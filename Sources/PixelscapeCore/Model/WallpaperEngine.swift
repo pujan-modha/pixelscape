@@ -3,16 +3,20 @@ import Foundation
 public final class WallpaperEngine {
     static let baseSpeed = 58.82535
     static let maximumStep = 0.1
+    static let scheduleCheckInterval = 60.0
 
     public private(set) var sceneKind: SceneKind
     public var speeds: [SceneKind: Double] = [:]
-    public var followsTimeOfDay = false
+    public var followsTimeOfDay = false {
+        didSet { timeSinceScheduleCheck = Self.scheduleCheckInterval }
+    }
     public var movesRightToLeft = false
     var scroll = 0.0
 
     private let library: SceneLibrary
     private var scenes: [SceneKind: Scene] = [:]
     private let calendar = Calendar.current
+    private var timeSinceScheduleCheck = scheduleCheckInterval
 
     init(textureSizes: [String: TextureSize], sceneKind: SceneKind) {
         library = SceneLibrary(textureSizes: textureSizes)
@@ -44,7 +48,9 @@ public final class WallpaperEngine {
         let step = min(max(elapsed, 0), Self.maximumStep)
         scroll -= direction * speed(for: sceneKind) * Self.baseSpeed * step
         var sceneChanged = false
-        if followsTimeOfDay {
+        timeSinceScheduleCheck += step
+        if followsTimeOfDay, timeSinceScheduleCheck >= Self.scheduleCheckInterval {
+            timeSinceScheduleCheck = 0
             let scheduled = SceneKind.forHour(calendar.component(.hour, from: .now))
             if scheduled != sceneKind {
                 sceneKind = scheduled

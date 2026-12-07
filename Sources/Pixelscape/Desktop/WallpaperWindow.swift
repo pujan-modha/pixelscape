@@ -12,13 +12,29 @@ final class WallpaperWindow: NSObject {
     private let view: MTKView
     private let renderer: Renderer
     private let engine: WallpaperEngine
+    private let maximumFramesPerSecond: Int
+    private let fullResolution: CGSize
+    private let restingResolution: CGSize
     private var isRunning = false
     private var occlusionObserver: NSObjectProtocol?
 
-    init(screen: NSScreen, isOnFullscreenSpace: Bool, renderer: Renderer, engine: WallpaperEngine) {
+    init(
+        screen: NSScreen,
+        isOnFullscreenSpace: Bool,
+        framesPerSecond: Int,
+        renderer: Renderer,
+        engine: WallpaperEngine
+    ) {
         displayID = screen.displayID
         self.renderer = renderer
         self.engine = engine
+        maximumFramesPerSecond = screen.maximumFramesPerSecond
+        let pixelSize = screen.pixelSize
+        fullResolution = CGSize(width: pixelSize.width, height: pixelSize.height)
+        restingResolution = CGSize(
+            width: (Renderer.worldHeight * Double(pixelSize.width) / Double(pixelSize.height)).rounded(),
+            height: Renderer.worldHeight
+        )
 
         window = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) + 10)
@@ -34,12 +50,16 @@ final class WallpaperWindow: NSObject {
         view.colorPixelFormat = Renderer.pixelFormat
         view.clearColor = Renderer.clearColor
         view.framebufferOnly = true
-        view.preferredFramesPerSecond = max(screen.maximumFramesPerSecond, 60)
+        view.autoResizeDrawable = false
+        view.drawableSize = fullResolution
+        view.preferredFramesPerSecond = min(framesPerSecond, maximumFramesPerSecond)
         view.isPaused = true
         view.enableSetNeedsDisplay = true
         if let layer = view.layer as? CAMetalLayer {
             layer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
             layer.isOpaque = true
+            layer.maximumDrawableCount = 2
+            layer.magnificationFilter = .nearest
         }
 
         super.init()
@@ -56,11 +76,19 @@ final class WallpaperWindow: NSObject {
         view.draw()
     }
 
-    var refreshRate: Int { view.preferredFramesPerSecond }
     var isOnActiveSpace: Bool { window.isOnActiveSpace }
     var isVisible: Bool { window.occlusionState.contains(.visible) }
 
+    func setFramesPerSecond(_ framesPerSecond: Int) {
+        view.preferredFramesPerSecond = min(framesPerSecond, maximumFramesPerSecond)
+    }
+
     func setRunning(_ running: Bool) {
+        let resolution = isVisible ? fullResolution : restingResolution
+        if view.drawableSize != resolution {
+            view.drawableSize = resolution
+            if !running { view.draw() }
+        }
         guard running != isRunning else { return }
         isRunning = running
         view.isPaused = !running
